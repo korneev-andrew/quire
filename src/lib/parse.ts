@@ -80,6 +80,29 @@ function opensIntoProse(blocks: Block[], index: number): boolean {
   return false;
 }
 
+type EpubHtmlNode = { tag: string; text: string };
+
+function readEpubHtml(xml: string): { bodyType: string; nodes: EpubHtmlNode[] } {
+  if (typeof DOMParser !== "undefined") {
+    const doc = new DOMParser().parseFromString(xml, "text/html");
+    const bodyType = `${doc.body?.getAttribute("epub:type") ?? ""} ${doc.body?.getAttribute("type") ?? ""}`;
+    const nodes = [...(doc.body?.querySelectorAll("h1,h2,h3,h4,p,blockquote,li") ?? [])].map((node) => ({
+      tag: node.tagName.toLowerCase(),
+      text: node.textContent ?? "",
+    }));
+    return { bodyType, nodes };
+  }
+  const bodyAttrs = /<body\b([^>]*)>/i.exec(xml)?.[1] ?? "";
+  const bodyType = `${/epub:type\s*=\s*["']([^"']+)["']/i.exec(bodyAttrs)?.[1] ?? ""} ${/(?:^|\s)type\s*=\s*["']([^"']+)["']/i.exec(bodyAttrs)?.[1] ?? ""}`;
+  const nodes: EpubHtmlNode[] = [];
+  const re = /<(h[1-4]|p|blockquote|li)\b[^>]*>([\s\S]*?)<\/\1>/gi;
+  let match: RegExpExecArray | null;
+  while ((match = re.exec(xml))) {
+    nodes.push({ tag: match[1].toLowerCase(), text: match[2].replace(/<[^>]+>/g, " ") });
+  }
+  return { bodyType, nodes };
+}
+
 function trimFrontMatter(blocks: Block[]): Block[] {
   const story = blocks.findIndex((block, index) => isStoryHeading(block) && opensIntoProse(blocks, index));
   if (story > 0) return blocks.slice(story);
@@ -312,14 +335,12 @@ async function parseEpub(buf: ArrayBuffer, sourceName: string): Promise<Book> {
     const file = zip.file(base + href) ?? zip.file(href);
     if (!file) continue;
     const xml = await file.async("string");
-    const doc = new DOMParser().parseFromString(xml, "text/html");
-    const bodyType = `${doc.body?.getAttribute("epub:type") ?? ""} ${doc.body?.getAttribute("type") ?? ""}`;
+    const { bodyType, nodes } = readEpubHtml(xml);
     if (/\b(frontmatter|backmatter)\b/i.test(bodyType)) continue;
-    const nodes = doc.body?.querySelectorAll("h1,h2,h3,h4,p,blockquote,li") ?? [];
     nodes.forEach((node) => {
-      const text = norm(node.textContent ?? "");
+      const text = norm(node.text);
       if (!text || isBoilerplate(text)) return;
-      const tag = node.tagName.toLowerCase();
+      const tag = node.tag;
       let kind: BlockKind = "paragraph";
       if (tag.startsWith("h")) kind = isPart(text) ? "part" : "title";
       else if (tag === "blockquote") kind = "epigraph";
@@ -366,4 +387,4 @@ export async function parseBook(name: string, buf: ArrayBuffer): Promise<Book> {
   return parseTxt(text, name);
 }
 
-export const SAMPLE_ASSET = "/__cursor/assets/" + encodeURIComponent("Lewis Carroll - Alice's Adventures in Wonderland.fb2");
+export const SAMPLE_ASSET = "/starter-books/alices-adventures-in-wonderland-lewis-carroll.epub";

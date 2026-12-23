@@ -37,7 +37,7 @@ The first visit seeds three public-domain EPUBs:
 - *The Life and Adventures of Robinson Crusoe* — Daniel Defoe
 - *The War of the Worlds* — H. G. Wells
 
-Drop a file onto the page, or use **Add a book**. The sample FB2 of *Alice’s Adventures in Wonderland* is also in `public/__cursor/assets/`.
+Drop a file onto the page, or use **Add a book**. The starter EPUBs live in `public/starter-books/`.
 
 ## Optional: OpenAI
 
@@ -80,7 +80,7 @@ Illustrations are generated for the current page and a few pages ahead. The whol
 | `npm run dev` | Start the Next.js dev server on `127.0.0.1:3000` |
 | `npm run build` | Copy the PDF worker and build the app |
 | `npm start` | Serve the production build on `127.0.0.1:3000` |
-| `npm run selfcheck` | Parse the sample FB2, paginate it, and check local scene direction |
+| `npm run selfcheck` | Parse the Alice starter EPUB, paginate it, and check local scene direction |
 
 ## How illustration works
 
@@ -98,7 +98,7 @@ src/app/            Next.js app shell and `/api/direct`
 src/components/     Library, reader, canvas stage, and cinema
 src/lib/            Parsers, pagination, local direction, painting
 scripts/            PDF worker copy and self-check
-public/__cursor/assets/  Starter books
+public/starter-books/    Starter EPUBs
 ```
 
 ## Limitations
@@ -110,4 +110,4 @@ public/__cursor/assets/  Starter books
 
 ## Sample books
 
-The starter EPUBs and the Alice FB2 are public-domain editions used as bundled samples.
+The starter EPUBs are public-domain editions used as bundled samples.

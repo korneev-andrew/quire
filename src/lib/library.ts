@@ -19,9 +19,9 @@ const DB = "quire-library";
 const STORE = "books";
 
 export const STARTER_BOOKS: { id: string; fileName: string; url: string }[] = [
-  { id: "starter:alice", fileName: "alices-adventures-in-wonderland-lewis-carroll.epub", url: "/__cursor/assets/alices-adventures-in-wonderland-lewis-carroll.epub" },
-  { id: "starter:crusoe", fileName: "the-life-and-adventures-of-robinson-crusoe-daniel-defoe.epub", url: "/__cursor/assets/the-life-and-adventures-of-robinson-crusoe-daniel-defoe.epub" },
-  { id: "starter:war-of-the-worlds", fileName: "the-war-of-the-worlds-h-g-wells.epub", url: "/__cursor/assets/the-war-of-the-worlds-h-g-wells.epub" },
+  { id: "starter:alice", fileName: "alices-adventures-in-wonderland-lewis-carroll.epub", url: "/starter-books/alices-adventures-in-wonderland-lewis-carroll.epub" },
+  { id: "starter:crusoe", fileName: "the-life-and-adventures-of-robinson-crusoe-daniel-defoe.epub", url: "/starter-books/the-life-and-adventures-of-robinson-crusoe-daniel-defoe.epub" },
+  { id: "starter:war-of-the-worlds", fileName: "the-war-of-the-worlds-h-g-wells.epub", url: "/starter-books/the-war-of-the-worlds-h-g-wells.epub" },
 ];
 
 const STARTER_REV = "downloads-2026-12-22";
