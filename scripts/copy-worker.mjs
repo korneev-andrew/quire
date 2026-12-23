@@ -1,5 +1,5 @@
 import { copyFileSync, existsSync, mkdirSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname } from "node:path";
 
 const candidates = [
   "node_modules/pdfjs-dist/build/pdf.worker.min.mjs",

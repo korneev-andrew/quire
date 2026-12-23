@@ -12,8 +12,6 @@ export type Particle = {
   kind: "rain" | "ash" | "ember" | "snow" | "spore" | "mist";
 };
 
-export const STILL: Camera = { x: 0, y: 0, zoom: 1, shake: 0 };
-
 function rgb(input: string): [number, number, number] {
   const hex = /^#?([0-9a-f]{6})$/i.exec(input.trim());
   if (hex) {
@@ -25,7 +23,7 @@ function rgb(input: string): [number, number, number] {
   return [28, 18, 16];
 }
 
-export function mix(a: string, b: string, t: number): string {
+function mix(a: string, b: string, t: number): string {
   const A = rgb(a);
   const B = rgb(b);
   const u = Math.min(1, Math.max(0, t));

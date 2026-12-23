@@ -15,7 +15,7 @@ import type {
   Weather,
 } from "./types";
 
-export const PALETTES: Record<string, Palette> = {
+const PALETTES: Record<string, Palette> = {
   plague: {
     skyTop: "#161226",
     skyBottom: "#7a5344",
@@ -398,7 +398,6 @@ export function coverStyle(): StyleGuide {
 }
 
 export function coverScene(): Scene {
-  const style = coverStyle();
   return {
     pageIndex: -1,
     setting: "The river bank, before the rabbit-hole",
@@ -419,7 +418,7 @@ export function coverScene(): Scene {
   };
 }
 
-export function isEnum<T extends string>(value: unknown, allowed: readonly T[]): value is T {
+function isEnum<T extends string>(value: unknown, allowed: readonly T[]): value is T {
   return typeof value === "string" && (allowed as readonly string[]).includes(value);
 }
 

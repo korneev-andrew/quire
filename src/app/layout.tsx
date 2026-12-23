@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Script from "next/script";
 import type { ReactNode } from "react";
 import "@fontsource/literata/latin-400.css";
 import "@fontsource/literata/latin-700.css";
@@ -22,7 +23,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" data-theme="paper" suppressHydrationWarning>
       <head>
-        <script src="/prefs-boot.js" />
+        <Script src="/prefs-boot.js" strategy="beforeInteractive" />
       </head>
       <body>{children}</body>
     </html>

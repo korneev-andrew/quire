@@ -1,0 +1,9 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": [
+    "src/app/**/*.{ts,tsx}",
+    "scripts/*.{ts,mjs}",
+    "public/prefs-boot.js"
+  ],
+  "ignoreDependencies": ["eslint-config-next"]
+}

@@ -81,6 +81,13 @@ Illustrations are generated for the current page and a few pages ahead. The whol
 | `npm run build` | Copy the PDF worker and build the app |
 | `npm start` | Serve the production build on `127.0.0.1:3000` |
 | `npm run selfcheck` | Parse the Alice starter EPUB, paginate it, and check local scene direction |
+| `npm run typecheck` | Run the TypeScript compiler without emitting files |
+| `npm run lint` | Lint JavaScript and TypeScript with ESLint |
+| `npm run lint:css` | Lint CSS with Stylelint |
+| `npm run knip` | Find unused files, exports, and dependencies |
+| `npm run check` | Run typecheck, ESLint, Stylelint, and knip |
+
+`npm install` sets up a Git pre-commit hook. Each commit runs `npm run check`.
 
 ## How illustration works
 

@@ -5,7 +5,13 @@
     "dev": "next dev --hostname 127.0.0.1 --port 3000",
     "build": "node scripts/copy-worker.mjs && next build",
     "start": "next start --hostname 127.0.0.1 --port 3000",
-    "selfcheck": "tsx scripts/selfcheck.ts"
+    "selfcheck": "tsx scripts/selfcheck.ts",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint . --max-warnings 0",
+    "lint:css": "stylelint \"src/**/*.css\"",
+    "knip": "knip",
+    "check": "npm run typecheck && npm run lint && npm run lint:css && npm run knip",
+    "prepare": "husky"
   },
   "dependencies": {
     "@fontsource/cormorant-garamond": "^5.2.8",
@@ -17,9 +23,16 @@
     "react-dom": "^19.1.0"
   },
   "devDependencies": {
+    "@eslint/eslintrc": "^3.3.7",
     "@types/node": "^22.15.0",
     "@types/react": "^19.1.0",
     "@types/react-dom": "^19.1.0",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^15.5.31",
+    "husky": "^9.1.7",
+    "knip": "^6.57.0",
+    "stylelint": "^18.3.0",
+    "stylelint-config-recommended": "^19.1.0",
     "tsx": "^4.20.3",
     "typescript": "^5.8.3"
   }

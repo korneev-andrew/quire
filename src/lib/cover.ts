@@ -32,7 +32,7 @@ function wrap(text: string, width: number): string[] {
   return lines.slice(0, 6);
 }
 
-export function fallbackCover(title: string, author: string): string {
+function fallbackCover(title: string, author: string): string {
   const [bg, accent, ink] = PALETTES[hash(title + author) % PALETTES.length];
   const titleLines = wrap(title || "Untitled", 16);
   const authorLine = escapeXml(author || "Unknown author");

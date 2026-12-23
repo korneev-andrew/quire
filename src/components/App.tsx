@@ -376,13 +376,13 @@ export function App() {
     };
   }, [pages, index, style, pageSalt]);
 
-  const go = (next: number) => {
+  const go = useCallback((next: number) => {
     anchorRef.current = pages[next]?.lines[0]?.id ?? null;
     startTextRef.current = pages[next]?.lines[0]?.text ?? null;
     setIndex(next);
     setSceneOpen(false);
     setTurn((value) => value + 1);
-  };
+  }, [pages]);
 
   const leaveReading = () => {
     if (bookKey && pages.length) {
@@ -438,7 +438,7 @@ export function App() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [book, pages.length, index, tocOpen, fullPage, sceneOpen]);
+  }, [book, pages.length, index, tocOpen, fullPage, sceneOpen, go]);
 
   useEffect(() => {
     const onFs = () => {

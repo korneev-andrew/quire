@@ -153,7 +153,7 @@ async function epubCover(zip: JSZip, opf: string, base: string): Promise<string 
   return data ? `data:${mime};base64,${data}` : undefined;
 }
 
-export function parseFb2(xml: string, sourceName: string): Book {
+function parseFb2(xml: string, sourceName: string): Book {
   const cover = fb2Cover(xml);
   const stripped = xml.replace(/<binary\b[^>]*>[\s\S]*?<\/binary>/gi, "");
   const titleInfo = sliceTag(stripped, "title-info");
@@ -266,7 +266,7 @@ export function parseFb2(xml: string, sourceName: string): Book {
   };
 }
 
-export function parseTxt(text: string, sourceName: string): Book {
+function parseTxt(text: string, sourceName: string): Book {
   const cleaned = text.replace(/^\uFEFF/, "").replace(/\r\n/g, "\n");
   const chunks = cleaned.split(/\n\s*\n/).map((p) => p.replace(/\s+/g, " ").trim()).filter(Boolean);
   const first = chunks[0] ?? sourceName;
@@ -386,5 +386,3 @@ export async function parseBook(name: string, buf: ArrayBuffer): Promise<Book> {
   if (zip) return parseZip(buf, name);
   return parseTxt(text, name);
 }
-
-export const SAMPLE_ASSET = "/starter-books/alices-adventures-in-wonderland-lewis-carroll.epub";

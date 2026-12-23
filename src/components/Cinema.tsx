@@ -54,7 +54,7 @@ function CanvasScene({
     const canvas = canvasRef.current;
     if (!canvas) return;
     started.current = performance.now();
-    let parts: Particle[] = createParticles(scene);
+    const parts: Particle[] = createParticles(scene);
     let last = performance.now();
     let raf = 0;
     let lastCaption = "";

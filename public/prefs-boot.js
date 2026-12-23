@@ -14,7 +14,7 @@
     root.lang = lang;
     root.style.setProperty("--scale", String(scale));
     root.style.colorScheme = theme === "dark" ? "dark" : "light";
-  } catch (error) {
+  } catch {
     /* Keep the paper defaults from the HTML if storage is unavailable. */
   }
 })();
