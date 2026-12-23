@@ -10,9 +10,7 @@ Andrew Korneev. Project name: quire. App name: Quire.
 
 The user wants this change:
 
-- Create a public repository for the user.
-- Commit everything.
-- Push everything to that repository.
+- Push the changes.
 
 POC UI remains English unless the language picker changes it. LLM language is not restricted to English.
 
@@ -24,8 +22,9 @@ Keep it running. Confirm it answers on http://127.0.0.1:3001. Do not change othe
 
 ### Status on this machine
 
-- Folder: `C:\Users\user\Work\colour-book` with `package.json` at the root. Rename to `quire` was requested. Windows reported the folder is in use while this workspace is open, so the path is still `colour-book`.
+- Folder: `C:\Users\user\Work\quire` with `package.json` at the root.
 - Package name is `quire`. App name is `Quire` in every UI language.
+- Public GitHub repo: `https://github.com/korneev-andrew/quire`
 - Default starter EPUBs:
   - `public\__cursor\assets\alices-adventures-in-wonderland-lewis-carroll.epub`
   - `public\__cursor\assets\the-life-and-adventures-of-robinson-crusoe-daniel-defoe.epub`
@@ -35,6 +34,7 @@ Keep it running. Confirm it answers on http://127.0.0.1:3001. Do not change othe
 - Current LLM path is hardcoded: `src/lib/openai-direct.ts` calls OpenAI chat completions with model `gpt-4.1-nano` when `OPENAI_API_KEY` is set. Without a key, `/api/direct` falls back to local heuristics.
 - Current illustrations are canvas miniatures with a fixed figure set.
 - Local-key migration is removed. The app uses only `quire:*` and `quire-library`. Verified on 3001: library loads, Alice opens, header shows Quire.
+- README was rewritten as a full project README.
 
 ## Test book
 
@@ -77,6 +77,6 @@ Must read FB2 and other common book formats (EPUB, TXT, and PDF text if practica
 
 - Do not load or scrape CoStar Group sites (CoStar, LoopNet, Showcase, CityFeet, STR, Ten-X, Apartments.com, Apartment Finder, Lands of America, LandAndFarm, BizBuySell, BizQuest, Apartment HomeLiving, ForRent.com, ShopProperty, Westside Rentals, AFTER55.com, CorporateHousing.com, ForRentUniversity.com, Homesnap, Realla, Belbex, Emporis, Reonomy, RCA, Yardi, Commercial Cafe, Crexi).
 - LLM integration must work with any model / most models through a wrapper, selected by the API key that is passed (OpenAI, Claude, and other providers). Do not lock the app to `gpt-4.1-nano`.
-- Create a public repository, commit everything, and push everything there.
+- Push the changes.
 - POC UI language: English by default. Demo book: English public-domain edition.
 - LLM language is not restricted to English.
