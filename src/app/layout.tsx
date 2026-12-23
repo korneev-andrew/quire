@@ -16,7 +16,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "Quire",
   description: "An illustrated reader: real pages, living miniatures, and reading aloud.",
-  icons: { icon: "/favicon.svg" },
+  icons: { icon: "/logo-mark.png" },
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

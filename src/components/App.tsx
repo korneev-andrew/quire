@@ -475,7 +475,7 @@ export function App() {
       {book ? <Stage scene={scene} style={style} /> : null}
       <header className="site-header">
         <button type="button" className="logo-lockup" onClick={leaveReading}>
-          <img src="/favicon.svg" alt="" />
+          <img src="/logo-mark.png" alt="" />
           <span>{copy.app}</span>
         </button>
         {book ? (

@@ -194,7 +194,14 @@ button:disabled { opacity: 0.4; cursor: default; }
   border-color: transparent;
 }
 
-.logo-lockup img { width: 28px; height: 28px; flex-shrink: 0; }
+.logo-lockup img {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  outline: none;
+  background: transparent;
+}
 
 .app.is-reading .logo-lockup { justify-self: start; }
 
@@ -621,6 +628,33 @@ html[data-theme="paper"] .header-picks select {
 .app {
   min-height: 100dvh;
   position: relative;
+}
+
+.app.is-library {
+  background: var(--iron);
+}
+
+.app.is-library::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-color: var(--iron);
+  background-image:
+    linear-gradient(
+      color-mix(in srgb, var(--iron) 58%, transparent),
+      color-mix(in srgb, var(--iron) 70%, transparent)
+    ),
+    url("/logo.png");
+  background-repeat: no-repeat;
+  background-position: right, right;
+  background-size: 100% 100%, min(980px, 94vw);
+}
+
+.app.is-library .library {
+  position: relative;
+  z-index: 1;
 }
 
 .app.is-reading {
