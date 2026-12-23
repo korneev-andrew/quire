@@ -1,8 +1,11 @@
 import { parseBook } from "./parse";
 import type { Book } from "./types";
+import { localUserId } from "./user";
 
 export type LibraryRecord = {
   id: string;
+  userId: string;
+  catalogKey: string | null;
   title: string;
   author: string;
   year: string;
@@ -17,14 +20,28 @@ type StoredBook = LibraryRecord & { bytes: ArrayBuffer };
 
 const DB = "quire-library";
 const STORE = "books";
+const NEXT_ID_KEY = "quire:next-book-id";
 
-const STARTER_BOOKS: { id: string; fileName: string; url: string }[] = [
-  { id: "starter:alice", fileName: "alices-adventures-in-wonderland-lewis-carroll.epub", url: "/starter-books/alices-adventures-in-wonderland-lewis-carroll.epub" },
-  { id: "starter:crusoe", fileName: "the-life-and-adventures-of-robinson-crusoe-daniel-defoe.epub", url: "/starter-books/the-life-and-adventures-of-robinson-crusoe-daniel-defoe.epub" },
-  { id: "starter:war-of-the-worlds", fileName: "the-war-of-the-worlds-h-g-wells.epub", url: "/starter-books/the-war-of-the-worlds-h-g-wells.epub" },
+const STARTER_BOOKS: { id: string; catalogKey: string; fileName: string; url: string }[] = [
+  {
+    id: "1",
+    catalogKey: "alice",
+    fileName: "alices-adventures-in-wonderland-lewis-carroll.epub",
+    url: "/starter-books/alices-adventures-in-wonderland-lewis-carroll.epub",
+  },
+  {
+    id: "2",
+    catalogKey: "crusoe",
+    fileName: "the-life-and-adventures-of-robinson-crusoe-daniel-defoe.epub",
+    url: "/starter-books/the-life-and-adventures-of-robinson-crusoe-daniel-defoe.epub",
+  },
+  {
+    id: "3",
+    catalogKey: "war-of-the-worlds",
+    fileName: "the-war-of-the-worlds-h-g-wells.epub",
+    url: "/starter-books/the-war-of-the-worlds-h-g-wells.epub",
+  },
 ];
-
-const STARTER_REV = "downloads-2026-12-22";
 
 function openDb(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -55,16 +72,46 @@ function txDone(tx: IDBTransaction): Promise<void> {
   });
 }
 
+function isShelfId(id: string): boolean {
+  return /^[1-9]\d*$/.test(id);
+}
+
+function asRecord(row: StoredBook): LibraryRecord {
+  const { bytes: _bytes, ...record } = row;
+  return record;
+}
+
+function readNextId(): number {
+  const raw = Number(localStorage.getItem(NEXT_ID_KEY));
+  return Number.isFinite(raw) && raw >= 4 ? Math.floor(raw) : 4;
+}
+
+function writeNextId(value: number): void {
+  localStorage.setItem(NEXT_ID_KEY, String(Math.max(4, Math.floor(value))));
+}
+
+function rememberNextId(rows: { id: string }[]): void {
+  const max = rows.reduce((current, row) => {
+    const id = Number(row.id);
+    return Number.isFinite(id) ? Math.max(current, id) : current;
+  }, 3);
+  writeNextId(Math.max(readNextId(), max + 1));
+}
+
 export async function listLibrary(): Promise<LibraryRecord[]> {
+  const userId = localUserId();
   const db = await openDb();
   const rows = await readAll(db);
   db.close();
   return rows
-    .map(({ bytes: _bytes, ...record }) => record)
+    .filter((row) => row.userId === userId)
+    .map(asRecord)
     .sort((a, b) => a.title.localeCompare(b.title));
 }
 
 export async function getLibraryBytes(id: string): Promise<{ record: LibraryRecord; bytes: ArrayBuffer } | null> {
+  if (!isShelfId(id)) return null;
+  const userId = localUserId();
   const db = await openDb();
   const row = await new Promise<StoredBook | undefined>((resolve, reject) => {
     const tx = db.transaction(STORE, "readonly");
@@ -73,12 +120,12 @@ export async function getLibraryBytes(id: string): Promise<{ record: LibraryReco
     request.onerror = () => reject(request.error ?? new Error("Could not read that book"));
   });
   db.close();
-  if (!row) return null;
+  if (!row || row.userId !== userId) return null;
   const { bytes, ...record } = row;
   return { record, bytes };
 }
 
-export async function saveLibraryBook(record: LibraryRecord, bytes: ArrayBuffer): Promise<void> {
+async function saveLibraryBook(record: LibraryRecord, bytes: ArrayBuffer): Promise<void> {
   const db = await openDb();
   const tx = db.transaction(STORE, "readwrite");
   tx.objectStore(STORE).put({ ...record, bytes });
@@ -87,6 +134,8 @@ export async function saveLibraryBook(record: LibraryRecord, bytes: ArrayBuffer)
 }
 
 export async function removeLibraryBook(id: string): Promise<void> {
+  const stored = await getLibraryBytes(id);
+  if (!stored) return;
   const db = await openDb();
   const tx = db.transaction(STORE, "readwrite");
   tx.objectStore(STORE).delete(id);
@@ -94,9 +143,17 @@ export async function removeLibraryBook(id: string): Promise<void> {
   db.close();
 }
 
-export function recordFromBook(id: string, fileName: string, book: Book, builtin: boolean): LibraryRecord {
+function recordFromBook(
+  id: string,
+  fileName: string,
+  book: Book,
+  builtin: boolean,
+  catalogKey: string | null = null,
+): LibraryRecord {
   return {
     id,
+    userId: localUserId(),
+    catalogKey,
     title: book.title,
     author: book.author,
     year: book.year,
@@ -108,29 +165,32 @@ export function recordFromBook(id: string, fileName: string, book: Book, builtin
   };
 }
 
-async function seedStarter(starter: { id: string; fileName: string; url: string }): Promise<void> {
+async function seedStarter(starter: (typeof STARTER_BOOKS)[number]): Promise<void> {
   const response = await fetch(starter.url);
   if (!response.ok) return;
   const bytes = await response.arrayBuffer();
   const book = await parseBook(starter.fileName, bytes.slice(0));
-  await saveLibraryBook(recordFromBook(starter.id, starter.fileName, book, true), bytes);
+  await saveLibraryBook(recordFromBook(starter.id, starter.fileName, book, true, starter.catalogKey), bytes);
+}
+
+export async function addLibraryBook(fileName: string, book: Book, bytes: ArrayBuffer): Promise<LibraryRecord> {
+  await ensureStarterLibrary();
+  const id = String(readNextId());
+  writeNextId(Number(id) + 1);
+  const record = recordFromBook(id, fileName, book, false, null);
+  await saveLibraryBook(record, bytes);
+  return record;
 }
 
 export async function ensureStarterLibrary(): Promise<LibraryRecord[]> {
   const existing = await listLibrary();
-  const rev = localStorage.getItem("quire:starters");
-  if (rev !== STARTER_REV) {
-    for (const item of existing) {
-      if (item.builtin) await removeLibraryBook(item.id);
-    }
-    for (const starter of STARTER_BOOKS) await seedStarter(starter);
-    localStorage.setItem("quire:starters", STARTER_REV);
-    localStorage.setItem("quire:seeded", "1");
-    return listLibrary();
+  if (existing.length || localStorage.getItem("quire:seeded") === "1") {
+    rememberNextId(existing);
+    return existing;
   }
-  if (existing.length || localStorage.getItem("quire:seeded") === "1") return existing;
   for (const starter of STARTER_BOOKS) await seedStarter(starter);
   localStorage.setItem("quire:seeded", "1");
+  rememberNextId(await listLibrary());
   return listLibrary();
 }
 

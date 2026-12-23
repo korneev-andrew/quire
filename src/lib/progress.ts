@@ -6,7 +6,6 @@ export type BookProgress = {
 };
 
 const KEY = "quire:progress";
-const LEGACY = "quire:v1";
 
 type ProgressMap = Record<string, BookProgress>;
 
@@ -43,31 +42,7 @@ function writeMap(map: ProgressMap): void {
   localStorage.setItem(KEY, JSON.stringify(map));
 }
 
-function migrateLegacy(): void {
-  try {
-    const raw = localStorage.getItem(LEGACY);
-    if (!raw) return;
-    const parsed = JSON.parse(raw) as { key?: unknown; index?: unknown; lineId?: unknown; startText?: unknown };
-    if (typeof parsed.key === "string" && parsed.key) {
-      const map = readMap();
-      if (!map[parsed.key]) {
-        map[parsed.key] = asProgress({
-          index: parsed.index,
-          pageCount: 0,
-          lineId: parsed.lineId,
-          startText: parsed.startText,
-        }) ?? { index: 0, pageCount: 0, lineId: null, startText: null };
-        writeMap(map);
-      }
-    }
-    localStorage.removeItem(LEGACY);
-  } catch {
-    localStorage.removeItem(LEGACY);
-  }
-}
-
 export function loadAllProgress(): ProgressMap {
-  migrateLegacy();
   return readMap();
 }
 

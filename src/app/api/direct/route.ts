@@ -1,4 +1,3 @@
-import { directWindow } from "@/lib/direct";
 import { directWithModel } from "@/lib/openai-direct";
 import type { DirectRequest, StyleGuide } from "@/lib/types";
 
@@ -13,25 +12,35 @@ function clip(value: unknown): string {
   return typeof value === "string" ? value.slice(0, MAX_CHARS) : "";
 }
 
+function apiKey(): string {
+  return process.env.OPENAI_API_KEY?.trim() ?? "";
+}
+
+export async function GET() {
+  return Response.json({ available: Boolean(apiKey()) }, { headers: { "cache-control": "no-store" } });
+}
+
 export async function POST(request: Request) {
   let raw = "";
   try {
     raw = await request.text();
   } catch {
-    return Response.json({ error: "bad-body" }, { status: 400 });
+    return Response.json({ ok: false, reason: "failed" }, { status: 400 });
   }
   if (raw.length > 80_000) {
-    return Response.json({ error: "too-large" }, { status: 413 });
+    return Response.json({ ok: false, reason: "failed" }, { status: 413 });
   }
   let body: Partial<DirectRequest>;
   try {
     body = JSON.parse(raw) as Partial<DirectRequest>;
   } catch {
-    return Response.json({ error: "bad-json" }, { status: 400 });
+    return Response.json({ ok: false, reason: "failed" }, { status: 400 });
   }
   const pagesIn = Array.isArray(body.pages) ? body.pages : [];
-  if (!pagesIn.length || pagesIn.length > MAX_PAGES) {
-    return Response.json({ error: "pages" }, { status: 400 });
+  const cinema = Boolean(body.cinema);
+  const maxPages = cinema ? 1 : MAX_PAGES;
+  if (!pagesIn.length || pagesIn.length > maxPages) {
+    return Response.json({ ok: false, reason: "failed" }, { status: 400 });
   }
   const batchIn = Array.isArray(body.batch) ? body.batch.slice(0, MAX_BATCH) : null;
   const input: DirectRequest = {
@@ -42,16 +51,17 @@ export async function POST(request: Request) {
       index: page && typeof page.index === "number" ? page.index : index,
       text: clip(page && typeof page === "object" ? page.text : ""),
     })),
+    cinema,
   };
-  const key = process.env.OPENAI_API_KEY?.trim() ?? "";
-  if (key) {
-    try {
-      const directed = await directWithModel(input, key);
-      return Response.json(directed, { headers: { "cache-control": "no-store" } });
-    } catch (error) {
-      console.error("direct openai failed", error instanceof Error ? error.message : "error");
-    }
+  const key = apiKey();
+  if (!key) {
+    return Response.json({ ok: false, reason: "unavailable" }, { status: 503, headers: { "cache-control": "no-store" } });
   }
-  const local = directWindow(input);
-  return Response.json(local, { headers: { "cache-control": "no-store" } });
+  try {
+    const directed = await directWithModel(input, key);
+    return Response.json({ ok: true, ...directed }, { headers: { "cache-control": "no-store" } });
+  } catch (error) {
+    console.error("direct openai failed", error instanceof Error ? error.message : "error");
+    return Response.json({ ok: false, reason: "failed" }, { status: 502, headers: { "cache-control": "no-store" } });
+  }
 }

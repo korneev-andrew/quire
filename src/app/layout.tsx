@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Script from "next/script";
 import type { ReactNode } from "react";
+import { PrefsProvider } from "@/components/PrefsProvider";
 import "@fontsource/literata/latin-400.css";
 import "@fontsource/literata/latin-700.css";
 import "@fontsource/literata/cyrillic-400.css";
@@ -25,7 +26,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <head>
         <Script src="/prefs-boot.js" strategy="beforeInteractive" />
       </head>
-      <body>{children}</body>
+      <body>
+        <PrefsProvider>{children}</PrefsProvider>
+      </body>
     </html>
   );
 }
