@@ -14,11 +14,7 @@ The user wants this change:
 
 POC UI remains English unless the language picker changes it. LLM language is not restricted to English.
 
-Port 3000 stays with Cursor’s cloud forward. Do not kill Cursor.exe. Keep the local app on 3001:
-
-`npx next dev --hostname 127.0.0.1 --port 3001`
-
-Keep it running. Confirm it answers on http://127.0.0.1:3001. Do not change other folders.
+Keep the local app answering. Do not change other folders.
 
 ### Status on this machine
 
@@ -30,11 +26,11 @@ Keep it running. Confirm it answers on http://127.0.0.1:3001. Do not change othe
   - `public\__cursor\assets\the-life-and-adventures-of-robinson-crusoe-daniel-defoe.epub`
   - `public\__cursor\assets\the-war-of-the-worlds-h-g-wells.epub`
 - Sample FB2 remains: `public\__cursor\assets\Lewis Carroll - Alice's Adventures in Wonderland.fb2`
-- Local app answers http://127.0.0.1:3001.
 - Current LLM path is hardcoded: `src/lib/openai-direct.ts` calls OpenAI chat completions with model `gpt-4.1-nano` when `OPENAI_API_KEY` is set. Without a key, `/api/direct` falls back to local heuristics.
 - Current illustrations are canvas miniatures with a fixed figure set.
-- Local-key migration is removed. The app uses only `quire:*` and `quire-library`. Verified on 3001: library loads, Alice opens, header shows Quire.
+- Local-key migration is removed. The app uses only `quire:*` and `quire-library`.
 - README was rewritten as a full project README.
+- Library stays on the shelf instead of opening the last book. Each book stores progress in `quire:progress`. Covers show a scrollbar-styled progress bar. Opening a book resumes the last visited page.
 
 ## Test book
 

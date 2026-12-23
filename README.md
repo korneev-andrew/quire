@@ -2,18 +2,18 @@
 
 Quire is a local illustrated reader. It opens a book as real pages, paints a living miniature behind the text, and stages a short canvas scene when the page is a dialogue or a battle.
 
-The library stays in the browser. Books are stored in IndexedDB. Nothing is uploaded unless `OPENAI_API_KEY` is set; then only a short opening batch and a few nearby pages go to OpenAI.
+The library stays in the browser. Books are stored in IndexedDB as the original file bytes plus a small metadata record. Nothing is uploaded unless `OPENAI_API_KEY` is set; then only a short opening batch and a few nearby pages go to OpenAI.
 
 ## Features
 
-- Personal library with search, covers, and an add-book slot
+- Personal library with search, covers, progress bars, and an add-book slot
 - Page-by-page reading with chapter list, page slider, and arrow-key turning
 - Animated canvas illustrations that follow the current page
 - Staged battle and dialogue scenes on charged pages
 - Light, dark, and paper themes; English, Russian, Spanish, German, and French UI
 - Font-size steps and a full-page reading mode
 - Drag-and-drop, plus a file picker
-- Reading position restored on the next visit
+- Each book remembers its last page; opening a book resumes that page
 
 ## Requirements
 

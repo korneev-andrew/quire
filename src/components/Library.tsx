@@ -1,6 +1,7 @@
 "use client";
 
 import type { LibraryRecord } from "@/lib/library";
+import { progressRatio, type BookProgress } from "@/lib/progress";
 import type { Dict } from "@/lib/i18n";
 
 function RemoveIcon() {
@@ -28,6 +29,7 @@ function CoverPending() {
 
 export function Library({
   books,
+  progress,
   query,
   hot,
   busy,
@@ -40,6 +42,7 @@ export function Library({
   onChoose,
 }: {
   books: LibraryRecord[];
+  progress: Record<string, BookProgress>;
   query: string;
   hot: boolean;
   busy: string | null;
@@ -70,32 +73,47 @@ export function Library({
       {busy && busy !== copy.opening ? <p className="library-busy">{busy}</p> : null}
       {!books.length && query ? <p className="library-empty">{copy.emptySearch}</p> : null}
       <section className="cover-grid" data-testid="cover-grid">
-        {books.map((book) => (
-          <article className={`cover-card${openingId === book.id ? " is-opening" : ""}`} key={book.id}>
-            <div className="cover-art">
-              <button type="button" className="cover-open" data-testid="open-book" onClick={() => onOpen(book.id)} disabled={Boolean(openingId)}>
-                <img src={book.cover} alt="" />
-                {openingId === book.id ? <CoverPending /> : null}
-              </button>
-              <button
-                type="button"
-                className="cover-remove"
-                data-testid="remove-book"
-                aria-label={copy.remove}
-                title={copy.remove}
-                onClick={() => {
-                  if (window.confirm(copy.confirmRemove)) onRemove(book.id);
-                }}
+        {books.map((book) => {
+          const ratio = progressRatio(progress[book.id]);
+          const percent = Math.round(ratio * 100);
+          return (
+            <article className={`cover-card${openingId === book.id ? " is-opening" : ""}`} key={book.id}>
+              <div className="cover-art">
+                <button type="button" className="cover-open" data-testid="open-book" onClick={() => onOpen(book.id)} disabled={Boolean(openingId)}>
+                  <img src={book.cover} alt="" />
+                  {openingId === book.id ? <CoverPending /> : null}
+                </button>
+                <button
+                  type="button"
+                  className="cover-remove"
+                  data-testid="remove-book"
+                  aria-label={copy.remove}
+                  title={copy.remove}
+                  onClick={() => {
+                    if (window.confirm(copy.confirmRemove)) onRemove(book.id);
+                  }}
+                >
+                  <RemoveIcon />
+                </button>
+              </div>
+              <div
+                className="cover-progress"
+                data-testid="book-progress"
+                role="progressbar"
+                aria-label={copy.progress}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={percent}
               >
-                <RemoveIcon />
+                <span style={{ width: percent > 0 ? `${Math.max(percent, 4)}%` : "0%" }} />
+              </div>
+              <button type="button" className="cover-meta" onClick={() => onOpen(book.id)}>
+                <p className="cover-author">{book.author || "—"}</p>
+                <h2>{book.title}</h2>
               </button>
-            </div>
-            <button type="button" className="cover-meta" onClick={() => onOpen(book.id)}>
-              <p className="cover-author">{book.author || "—"}</p>
-              <h2>{book.title}</h2>
-            </button>
-          </article>
-        ))}
+            </article>
+          );
+        })}
         <article className={`cover-card add-slot${hot ? " hot" : ""}`} data-testid="add-slot">
           <button type="button" className="cover-open add-cover" onClick={onChoose}>
             <span className="add-plus">+</span>

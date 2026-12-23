@@ -16,45 +16,13 @@ import {
 import { fillPages, findPageForAnchor, splitLines, tableOfContents } from "@/lib/paginate";
 import { parseBook } from "@/lib/parse";
 import { applyPrefs, LANGS, loadPrefs, savePrefs, SCALES, THEMES, type LangCode, type Prefs, type ThemeName } from "@/lib/prefs";
+import { loadAllProgress, loadBookProgress, removeBookProgress, saveBookProgress, type BookProgress } from "@/lib/progress";
 import type { Book, DirectRequest, DirectResponse, Line, Page, Scene, StyleGuide } from "@/lib/types";
 import { Cinema } from "./Cinema";
 import { Library } from "./Library";
 import { Stage } from "./Stage";
 
-const STORE = "quire:v1";
 const LOOKAHEAD = 3;
-
-type Persist = {
-  key: string;
-  index: number;
-  lineId: string | null;
-  startText: string | null;
-  reading: boolean;
-  fullPage: boolean;
-};
-
-function loadPersist(): Persist | null {
-  try {
-    const raw = localStorage.getItem(STORE);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as Partial<Persist>;
-    if (!parsed.key) return null;
-    return {
-      key: parsed.key,
-      index: typeof parsed.index === "number" ? parsed.index : 0,
-      lineId: typeof parsed.lineId === "string" ? parsed.lineId : null,
-      startText: typeof parsed.startText === "string" ? parsed.startText : null,
-      reading: parsed.reading !== false,
-      fullPage: Boolean(parsed.fullPage),
-    };
-  } catch {
-    return null;
-  }
-}
-
-function savePersist(payload: Persist): void {
-  localStorage.setItem(STORE, JSON.stringify(payload));
-}
 
 function openingBatch(pages: Page[]): string[] {
   const batch: string[] = [];
@@ -154,6 +122,7 @@ function GearIcon() {
 export function App() {
   const [prefs, setPrefs] = useState<Prefs>({ theme: "light", lang: "en", scale: 1 });
   const [library, setLibrary] = useState<LibraryRecord[]>([]);
+  const [progress, setProgress] = useState<Record<string, BookProgress>>({});
   const [query, setQuery] = useState("");
   const [book, setBook] = useState<Book | null>(null);
   const [bookKey, setBookKey] = useState("");
@@ -177,7 +146,6 @@ export function App() {
   const measureRef = useRef<HTMLDivElement>(null);
   const restored = useRef(false);
   const holdPersist = useRef(true);
-  const resumeTried = useRef(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const indexRef = useRef(0);
   const pagesRef = useRef<Page[]>([]);
@@ -208,16 +176,8 @@ export function App() {
     void (async () => {
       try {
         setLibrary(await ensureStarterLibrary());
-        const saved = loadPersist();
-        if (!resumeTried.current && saved?.reading && saved.key) {
-          resumeTried.current = true;
-          anchorRef.current = saved.lineId;
-          startTextRef.current = saved.startText;
-          if (saved.fullPage) setFullPage(true);
-          await openLibraryBook(saved.key);
-        } else {
-          holdPersist.current = false;
-        }
+        setProgress(loadAllProgress());
+        holdPersist.current = false;
       } catch (cause) {
         setError(cause instanceof Error ? cause.message : t(next.lang).openFailed);
         holdPersist.current = false;
@@ -238,23 +198,20 @@ export function App() {
 
   useEffect(() => {
     if (holdPersist.current) return;
-    if (!bookKey) {
-      const saved = loadPersist();
-      if (saved) savePersist({ ...saved, reading: false, fullPage: false });
-      return;
-    }
-    if (!pages.length) return;
+    if (!bookKey || !pages.length) return;
     const lineId = pages[index]?.lines[0]?.id ?? anchorRef.current;
     const startText = pages[index]?.lines[0]?.text ?? null;
+    const next = { index, pageCount: pages.length, lineId: lineId ?? null, startText };
     anchorRef.current = lineId ?? null;
-    savePersist({ key: bookKey, index, lineId: lineId ?? null, startText, reading: true, fullPage });
-  }, [bookKey, index, pages, fullPage]);
+    saveBookProgress(bookKey, next);
+    setProgress((current) => ({ ...current, [bookKey]: next }));
+  }, [bookKey, index, pages]);
 
   const openBook = useCallback((next: Book, key: string) => {
     restored.current = false;
     holdPersist.current = true;
-    const saved = loadPersist();
-    if (saved?.key === key) {
+    const saved = loadBookProgress(key);
+    if (saved) {
       anchorRef.current = saved.lineId;
       startTextRef.current = saved.startText;
     } else {
@@ -267,9 +224,9 @@ export function App() {
     setScenes(new Map());
     setStyle(null);
     setBumps({});
-    setIndex(saved?.key === key ? saved.index : 0);
+    setIndex(saved?.index ?? 0);
     setTocOpen(false);
-    if (!(saved?.key === key && saved.fullPage && saved.reading)) setFullPage(false);
+    setFullPage(false);
     setSceneOpen(false);
     setError(null);
     setTurn((value) => value + 1);
@@ -333,10 +290,11 @@ export function App() {
     const body = bodyRef.current;
     const measure = measureRef.current;
     if (!book || !body || !measure || box.h < 80 || box.w < 80) return;
-    const saved = loadPersist();
+    const saved = loadBookProgress(bookKey);
     const anchor = anchorRef.current
       ?? pagesRef.current[indexRef.current]?.lines[0]?.id
-      ?? (saved?.key === bookKey ? saved.lineId : null);
+      ?? saved?.lineId
+      ?? null;
     const lines = splitLines(book.blocks);
     measure.replaceChildren();
     measure.style.width = `${box.w}px`;
@@ -355,10 +313,11 @@ export function App() {
     setPages(packed);
     const startText = startTextRef.current
       ?? pagesRef.current[indexRef.current]?.lines[0]?.text
-      ?? (saved?.key === bookKey ? saved.startText : null);
+      ?? saved?.startText
+      ?? null;
     const startAt = findPageForAnchor(packed, anchor, startText);
     if (startAt >= 0) setIndex(startAt);
-    else if (!restored.current && saved && saved.key === bookKey) {
+    else if (!restored.current && saved) {
       setIndex(Math.min(saved.index, Math.max(0, packed.length - 1)));
     }
     restored.current = true;
@@ -423,8 +382,13 @@ export function App() {
   };
 
   const leaveReading = () => {
-    const saved = loadPersist();
-    if (saved) savePersist({ ...saved, reading: false, fullPage: false });
+    if (bookKey && pages.length) {
+      const lineId = pages[index]?.lines[0]?.id ?? anchorRef.current;
+      const startText = pages[index]?.lines[0]?.text ?? null;
+      const next = { index, pageCount: pages.length, lineId: lineId ?? null, startText };
+      saveBookProgress(bookKey, next);
+      setProgress((current) => ({ ...current, [bookKey]: next }));
+    }
     holdPersist.current = true;
     startTextRef.current = null;
     setSettingsOpen(false);
@@ -655,6 +619,7 @@ export function App() {
       ) : (
         <Library
           books={visible}
+          progress={progress}
           query={query}
           hot={hot}
           busy={busy}
@@ -663,7 +628,11 @@ export function App() {
           copy={copy}
           onQuery={setQuery}
           onOpen={(id) => void openLibraryBook(id)}
-          onRemove={(id) => void removeLibraryBook(id).then(refreshLibrary)}
+          onRemove={(id) => void removeLibraryBook(id).then(() => {
+            removeBookProgress(id);
+            setProgress(loadAllProgress());
+            return refreshLibrary();
+          })}
           onChoose={() => fileRef.current?.click()}
         />
       )}
