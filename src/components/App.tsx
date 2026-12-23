@@ -15,7 +15,7 @@ import {
 } from "@/lib/library";
 import { fillPages, findPageForAnchor, splitLines, tableOfContents } from "@/lib/paginate";
 import { parseBook } from "@/lib/parse";
-import { applyPrefs, LANGS, loadPrefs, savePrefs, SCALES, THEMES, type LangCode, type Prefs, type ThemeName } from "@/lib/prefs";
+import { applyPrefs, defaultPrefs, LANGS, loadPrefs, savePrefs, SCALES, THEMES, type LangCode, type Prefs, type ThemeName } from "@/lib/prefs";
 import { loadAllProgress, loadBookProgress, removeBookProgress, saveBookProgress, type BookProgress } from "@/lib/progress";
 import type { Book, DirectRequest, DirectResponse, Line, Page, Scene, StyleGuide } from "@/lib/types";
 import { Cinema } from "./Cinema";
@@ -120,7 +120,8 @@ function GearIcon() {
 }
 
 export function App() {
-  const [prefs, setPrefs] = useState<Prefs>({ theme: "light", lang: "en", scale: 1 });
+  const [prefs, setPrefs] = useState<Prefs>(defaultPrefs);
+  const [ready, setReady] = useState(false);
   const [library, setLibrary] = useState<LibraryRecord[]>([]);
   const [progress, setProgress] = useState<Record<string, BookProgress>>({});
   const [query, setQuery] = useState("");
@@ -162,7 +163,7 @@ export function App() {
     setLibrary(await listLibrary());
   }, []);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const next = loadPrefs();
     setPrefs(next);
     applyPrefs(next);
@@ -183,14 +184,16 @@ export function App() {
         holdPersist.current = false;
       } finally {
         setBusy(null);
+        setReady(true);
       }
     })();
   }, []);
 
   useEffect(() => {
+    if (!ready) return;
     applyPrefs(prefs);
     savePrefs(prefs);
-  }, [prefs]);
+  }, [prefs, ready]);
 
   useEffect(() => {
     document.title = book ? `${book.title} — ${copy.app}` : copy.app;
@@ -457,6 +460,10 @@ export function App() {
     const at = SCALES.indexOf(current.scale);
     return { ...current, scale: SCALES[(at + 1) % SCALES.length] ?? 1 };
   });
+
+  if (!ready) {
+    return <div className="app is-library is-booting" aria-busy="true" />;
+  }
 
   return (
     <div

@@ -20,7 +20,10 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" data-theme="light">
+    <html lang="en" data-theme="paper" suppressHydrationWarning>
+      <head>
+        <script src="/prefs-boot.js" />
+      </head>
       <body>{children}</body>
     </html>
   );

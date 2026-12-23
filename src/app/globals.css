@@ -2,7 +2,32 @@
   --header-pad-x: 1.4rem;
 }
 
-:root, html[data-theme="light"] {
+:root, html[data-theme="paper"] {
+  color-scheme: light;
+  --ink: #2a2118;
+  --parchment: #f4e6cc;
+  --parchment-deep: #ead7b4;
+  --gold: #9a6b2f;
+  --blood: #8a3030;
+  --iron: #efe2c9;
+  --text: #2a2118;
+  --muted: #6a5846;
+  --header: #ead7b4;
+  --header-text: #2a2118;
+  --header-line: rgba(90, 64, 40, 0.16);
+  --header-pick: rgba(42, 33, 24, 0.06);
+  --header-pick-hover: rgba(42, 33, 24, 0.12);
+  --card: #f8efdc;
+  --line: rgba(90, 64, 40, 0.14);
+  --reader-bar-bg: transparent;
+  --reader-bar-text: #2a2118;
+  --reader-bar-muted: #9a6b2f;
+  --pager-track: rgba(255, 244, 220, 0.62);
+  --pager-track-edge: rgba(255, 248, 236, 0.88);
+  --scale: 1;
+}
+
+html[data-theme="light"] {
   color-scheme: light;
   --ink: #24160f;
   --parchment: #f3e6d0;
@@ -24,7 +49,6 @@
   --reader-bar-muted: #6a4a28;
   --pager-track: rgba(255, 244, 220, 0.62);
   --pager-track-edge: rgba(255, 248, 236, 0.88);
-  --scale: 1;
 }
 
 html[data-theme="dark"] {
@@ -49,30 +73,6 @@ html[data-theme="dark"] {
   --reader-bar-muted: #e0b85c;
   --pager-track: rgba(246, 236, 216, 0.38);
   --pager-track-edge: rgba(246, 236, 216, 0.7);
-}
-
-html[data-theme="paper"] {
-  color-scheme: light;
-  --ink: #2a2118;
-  --parchment: #f4e6cc;
-  --parchment-deep: #ead7b4;
-  --gold: #9a6b2f;
-  --blood: #8a3030;
-  --iron: #efe2c9;
-  --text: #2a2118;
-  --muted: #6a5846;
-  --header: #ead7b4;
-  --header-text: #2a2118;
-  --header-line: rgba(90, 64, 40, 0.16);
-  --header-pick: rgba(42, 33, 24, 0.06);
-  --header-pick-hover: rgba(42, 33, 24, 0.12);
-  --card: #f8efdc;
-  --line: rgba(90, 64, 40, 0.14);
-  --reader-bar-bg: transparent;
-  --reader-bar-text: #2a2118;
-  --reader-bar-muted: #9a6b2f;
-  --pager-track: rgba(255, 244, 220, 0.62);
-  --pager-track-edge: rgba(255, 248, 236, 0.88);
 }
 
 * { box-sizing: border-box; }
@@ -596,6 +596,10 @@ html[data-theme="paper"] .header-picks select {
 @keyframes page-in {
   from { opacity: 0; transform: translateY(10px); }
   to { opacity: 1; transform: none; }
+}
+
+.app.is-booting {
+  background: var(--iron);
 }
 
 .app {

@@ -8,6 +8,7 @@ export type Prefs = {
 };
 
 const KEY = "quire:prefs";
+/* First paint uses the same key in public/prefs-boot.js. */
 
 export const LANGS: { id: LangCode; label: string }[] = [
   { id: "en", label: "EN" },
@@ -21,7 +22,7 @@ export const THEMES: ThemeName[] = ["light", "dark", "paper"];
 export const SCALES = [0.9, 1, 1.15, 1.3];
 
 export function defaultPrefs(): Prefs {
-  return { theme: "light", lang: "en", scale: 1 };
+  return { theme: "paper", lang: "en", scale: 1 };
 }
 
 export function loadPrefs(): Prefs {
@@ -30,7 +31,7 @@ export function loadPrefs(): Prefs {
     if (!raw) return defaultPrefs();
     const parsed = JSON.parse(raw) as Partial<Prefs>;
     return {
-      theme: THEMES.includes(parsed.theme as ThemeName) ? (parsed.theme as ThemeName) : "light",
+      theme: THEMES.includes(parsed.theme as ThemeName) ? (parsed.theme as ThemeName) : "paper",
       lang: LANGS.some((item) => item.id === parsed.lang) ? (parsed.lang as LangCode) : "en",
       scale: SCALES.includes(parsed.scale as number) ? (parsed.scale as number) : 1,
     };
