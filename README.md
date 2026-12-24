@@ -43,10 +43,10 @@ Drop a file onto the page, or use **Add a book**. The starter EPUBs live in `pub
 
 Without a key, Quire does not invent local scenes, and **Show scene** stays disabled. With a key, scenes go through the Vercel AI SDK. The first matching key wins:
 
-- `OPENAI_API_KEY` uses `gpt-6.1-terra` for the scene brief and `gpt-image-2.6-flare` for a PNG plate
+- `OPENAI_API_KEY` uses `gpt-6-luna` for the scene brief and `gpt-image-2.6-flare` for a PNG plate
 - `ANTHROPIC_API_KEY` uses `claude-haiku-5-5`
 - `GOOGLE_GENERATIVE_AI_API_KEY` uses `gemini-3.5-flash-lite`
-- `AI_GATEWAY_API_KEY` uses Vercel AI Gateway with `openai/gpt-6.1-terra` and `openai/gpt-image-2.6-flare`
+- `AI_GATEWAY_API_KEY` uses Vercel AI Gateway with `openai/gpt-6-luna` and `openai/gpt-image-2.6-flare`
 
 If a request fails, **Show scene** is disabled.
 
@@ -80,7 +80,7 @@ PDF reading needs the pdf.js worker. `npm run build` copies it into `public/`; `
 - `Esc` closes the chapter list, the scene, or full-page mode
 - Language, theme, and font size live in the header
 
-The scene is generated for the current page text and painted in the manner of Vincent van Gogh: landscape, figures, and light. Requests are cached, so revisiting a page does not spend tokens again. Any readable text in the generated scene follows the selected UI language.
+The scene is generated for the current page text. Its visual manner follows the author and the book title, so different books do not share one house style. Requests are cached, so revisiting a page does not spend tokens again. Any readable text in the generated scene follows the selected UI language.
 
 ## Scripts
 
@@ -101,8 +101,8 @@ The scene is generated for the current page text and painted in the manner of Vi
 ## How illustration works
 
 1. The book is parsed into blocks and packed into pages that fit the current reading window. Full-page mode uses the larger page and packs the text that fits there.
-2. The first scene request sets the art direction: palette, motifs, lighting, weather.
-3. `/api/direct` asks for a scene only when Show scene is open. The prompt uses the author, book title, chapter, and page text, with different weights, and asks for a Van Gogh oil plate across landscape, figures, and light. With an OpenAI or Gateway key, Terra writes a brief in scene, subject, details, and constraints, then Flare renders a PNG plate. Other providers still return an SVG scene.
+2. The first scene request sets the art direction from the author and the book title: medium, palette, and motifs. Later pages of the same book reuse that manner.
+3. `/api/direct` asks for a scene only when Show scene is open. The prompt uses the author, book title, chapter, current page text, and the previous and next pages, with different weights. Author and title choose the visual manner. The current page chooses the event; neighboring pages supply continuity. With an OpenAI or Gateway key, Luna writes a brief in scene, subject, details, and constraints, then revises that brief into a short visual prompt before Flare renders a PNG. Other providers still return an SVG scene.
 4. Show scene replaces the page text with the scene. Cached results are reused when the same page is opened again. Input text is clipped. The brief uses low reasoning so the plate can plan figures and the place before drawing.
 
 Scenes are generated only when the LLM is accessible. Without an LLM, or after an LLM error, reading mode does not open a scene.

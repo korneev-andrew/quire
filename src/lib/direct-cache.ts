@@ -21,7 +21,7 @@ export function serverDirectionKey(input: DirectRequest): string {
     author: input.author,
     title: input.title,
     chapter: input.chapter,
-    chapterText: input.chapter,
+    chapterText: input.chapterText,
     pageText: input.pageText,
     salt: input.salt,
     style: input.style,

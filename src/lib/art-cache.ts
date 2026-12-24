@@ -59,7 +59,7 @@ export async function directionCacheKey(input: {
     author: input.author,
     title: input.title,
     chapter: input.chapter,
-    chapterText: input.chapter,
+    chapterText: input.chapterText,
     pageText: input.pageText,
     salt: input.salt,
   }));
@@ -117,9 +117,9 @@ export function cachedToOk(entry: CachedDirection, fallbackStyle: StyleGuide | n
   return {
     ok: true,
     style: entry.style ?? fallbackStyle ?? {
-      summary: "Vincent van Gogh post-impressionist oil: thick directional impasto on landscape, figures, clothing, rooms, and light.",
-      palette: "chrome yellow, cobalt, ultramarine, viridian, ochre, and burnt sienna",
-      motifs: ["impasto", "directional brushstrokes", "expressive light"],
+      summary: "Literary book illustration whose medium, period look, and drawing hand belong to this author and this title.",
+      palette: "colors native to this book's world, period, and genre",
+      motifs: ["book illustration", "period setting", "readable figures"],
     },
     scenes: [scene],
   };

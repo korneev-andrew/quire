@@ -16,7 +16,7 @@ function env(name: string): string {
 
 function languageModel(): LanguageModel | null {
   const openaiKey = env("OPENAI_API_KEY");
-  if (openaiKey) return createOpenAI({ apiKey: openaiKey })("gpt-6.1-terra");
+  if (openaiKey) return createOpenAI({ apiKey: openaiKey })("gpt-6-luna");
 
   const anthropicKey = env("ANTHROPIC_API_KEY");
   if (anthropicKey) return createAnthropic({ apiKey: anthropicKey })("claude-haiku-5-5");
@@ -25,7 +25,7 @@ function languageModel(): LanguageModel | null {
   if (googleKey) return createGoogle({ apiKey: googleKey })("gemini-3.5-flash-lite");
 
   const gatewayKey = env("AI_GATEWAY_API_KEY");
-  if (gatewayKey) return createGateway({ apiKey: gatewayKey })("openai/gpt-6.1-terra");
+  if (gatewayKey) return createGateway({ apiKey: gatewayKey })("openai/gpt-6-luna");
 
   return null;
 }
@@ -49,7 +49,14 @@ export function imageConfigured(): boolean {
 }
 
 export function isSafetyRejection(error: unknown): boolean {
-  const message = error instanceof Error ? error.message : "";
+  const parts: string[] = [];
+  if (error instanceof Error) {
+    parts.push(error.message);
+    if (error.cause instanceof Error) parts.push(error.cause.message);
+  } else if (typeof error === "string") {
+    parts.push(error);
+  }
+  const message = parts.join(" ");
   return /rejected by the safety system/i.test(message) || /safety_violations=/i.test(message);
 }
 

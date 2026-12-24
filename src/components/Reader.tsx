@@ -5,9 +5,8 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { directCached, llmAvailable } from "@/lib/direct-client";
 import {
   artSalt,
-  chapterBounds,
-  chapterDigest,
   chapterLabel,
+  nearbyContext,
 } from "@/lib/direction";
 import { t } from "@/lib/i18n";
 import { ensureStarterLibrary, getLibraryBytes } from "@/lib/library";
@@ -204,7 +203,6 @@ export function Reader({ bookId }: { bookId: string }) {
     let cancel = false;
     const page = pages[index];
     if (!page) return;
-    const bounds = chapterBounds(pages, index);
     void (async () => {
       const response = await directCached({
         salt,
@@ -214,7 +212,7 @@ export function Reader({ bookId }: { bookId: string }) {
         author: book.author,
         title: book.title,
         chapter: chapterLabel(page, book.title),
-        chapterText: chapterDigest(pages, bounds.start, bounds.end, 800),
+        chapterText: nearbyContext(pages, index),
         pageText: page.text.slice(0, 2200),
         pageIndex: index,
       });

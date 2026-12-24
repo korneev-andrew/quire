@@ -52,7 +52,7 @@ export async function POST(request: Request) {
   const kind = asKind(body.kind);
   const lang = typeof body.lang === "string" && isLangCode(body.lang) ? body.lang : null;
   const pageText = clipText(body.pageText, 2200);
-  const chapterText = clipText(body.chapterText, 800);
+  const chapterText = clipText(body.chapterText, 1400);
   if (!kind || !lang || (!pageText && !chapterText)) {
     return Response.json({ ok: false, reason: "failed" }, { status: 400 });
   }

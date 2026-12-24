@@ -1,7 +1,7 @@
 import type { LangCode } from "./prefs";
 import type { Page } from "./types";
 
-export const PROMPT_VERSION = 16;
+export const PROMPT_VERSION = 20;
 
 export const SCENE_WEIGHTS = {
   page: 0.5,
@@ -37,29 +37,15 @@ export function chapterLabel(page: Page | undefined, fallback: string): string {
   return label || fallback;
 }
 
-export function chapterBounds(pages: Page[], index: number): { start: number; end: number; label: string } {
-  const label = pages[index]?.chapter?.trim() ?? "";
-  let start = index;
-  while (start > 0 && (pages[start - 1]?.chapter?.trim() ?? "") === label) start -= 1;
-  let end = index;
-  while (end + 1 < pages.length && (pages[end + 1]?.chapter?.trim() ?? "") === label) end += 1;
-  return { start, end, label };
-}
-
-export function chapterDigest(pages: Page[], start: number, end: number, max = 2400): string {
+export function nearbyContext(pages: Page[], index: number, max = 1400): string {
+  const prev = pages[index - 1]?.text.trim() ?? "";
+  const next = pages[index + 1]?.text.trim() ?? "";
+  const prevClip = prev.length > 700 ? prev.slice(-700) : prev;
+  const nextClip = next.length > 700 ? next.slice(0, 700) : next;
   const parts: string[] = [];
-  for (let i = start; i <= end; i += 1) {
-    const text = pages[i]?.text.trim();
-    if (text) parts.push(text);
-  }
-  const full = parts.join("\n\n");
-  if (full.length <= max) return full;
-  const third = Math.max(400, Math.floor(max / 3));
-  const head = full.slice(0, third);
-  const midStart = Math.max(0, Math.floor(full.length / 2) - Math.floor(third / 2));
-  const mid = full.slice(midStart, midStart + third);
-  const tail = full.slice(-third);
-  return `${head}\n…\n${mid}\n…\n${tail}`.slice(0, max);
+  if (prevClip) parts.push(`Previous page:\n${prevClip}`);
+  if (nextClip) parts.push(`Next page:\n${nextClip}`);
+  return clipText(parts.join("\n\n"), max);
 }
 
 const SALT_KEY = "quire:art-salt";
