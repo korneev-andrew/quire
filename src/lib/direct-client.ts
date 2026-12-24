@@ -1,4 +1,13 @@
+import {
+  cachedToOk,
+  directionCacheKey,
+  readDirectionCache,
+  requestToCacheEntry,
+  writeDirectionCache,
+} from "./art-cache";
 import type { DirectOk, DirectRequest, DirectResponse } from "./types";
+
+const inflight = new Map<string, Promise<DirectOk | null>>();
 
 export async function llmAvailable(): Promise<boolean> {
   try {
@@ -11,7 +20,7 @@ export async function llmAvailable(): Promise<boolean> {
   }
 }
 
-export async function direct(body: DirectRequest): Promise<DirectOk | null> {
+async function direct(body: DirectRequest): Promise<DirectOk | null> {
   try {
     const response = await fetch("/api/direct", {
       method: "POST",
@@ -23,5 +32,39 @@ export async function direct(body: DirectRequest): Promise<DirectOk | null> {
     return data;
   } catch {
     return null;
+  }
+}
+
+export async function directCached(
+  body: DirectRequest,
+): Promise<DirectOk | null> {
+  const key = await directionCacheKey({
+    kind: body.kind,
+    lang: body.lang,
+    author: body.author,
+    title: body.title,
+    chapter: body.chapter,
+    chapterText: body.chapterText,
+    pageText: body.pageText,
+    salt: body.salt,
+  });
+  const cached = await readDirectionCache(key);
+  if (cached) return cachedToOk(cached, body.style);
+  const pending = inflight.get(key);
+  if (pending) return pending;
+  const job = (async () => {
+    const again = await readDirectionCache(key);
+    if (again) return cachedToOk(again, body.style);
+    const response = await direct(body);
+    if (!response) return null;
+    const entry = requestToCacheEntry(key, body, response);
+    if (entry) await writeDirectionCache(entry);
+    return response;
+  })();
+  inflight.set(key, job);
+  try {
+    return await job;
+  } finally {
+    if (inflight.get(key) === job) inflight.delete(key);
   }
 }

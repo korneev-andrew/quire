@@ -45,12 +45,19 @@ export type Scene = {
   cinema: string;
 };
 
+export type DirectKind = "scene";
+
 export type DirectRequest = {
   salt: number;
+  kind: DirectKind;
   style: StyleGuide | null;
-  batch: string[] | null;
-  pages: { index: number; text: string }[];
-  cinema?: boolean;
+  lang: string;
+  author: string;
+  title: string;
+  chapter: string;
+  chapterText: string;
+  pageText: string;
+  pageIndex: number;
 };
 
 export type DirectOk = {

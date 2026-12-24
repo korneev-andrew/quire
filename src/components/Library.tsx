@@ -3,6 +3,7 @@
 import type { LibraryRecord } from "@/lib/library";
 import { progressRatio, type BookProgress } from "@/lib/progress";
 import type { Dict } from "@/lib/i18n";
+import { CoverPending } from "./CoverPending";
 
 function RemoveIcon() {
   return (
@@ -11,19 +12,6 @@ function RemoveIcon() {
       <path d="M9 7V5h6v2" />
       <path d="M8 7l.8 12h6.4L16 7" />
     </svg>
-  );
-}
-
-function CoverPending() {
-  return (
-    <span className="cover-pending" aria-hidden="true">
-      <span className="cover-pending-glow" />
-      <span className="cover-pending-book">
-        <span className="cover-pending-page is-left" />
-        <span className="cover-pending-page is-right" />
-      </span>
-      <span className="cover-pending-sheen" />
-    </span>
   );
 }
 

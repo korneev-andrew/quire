@@ -2,7 +2,13 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { direct, llmAvailable } from "@/lib/direct-client";
+import { directCached, llmAvailable } from "@/lib/direct-client";
+import {
+  artSalt,
+  chapterBounds,
+  chapterDigest,
+  chapterLabel,
+} from "@/lib/direction";
 import { t } from "@/lib/i18n";
 import { ensureStarterLibrary, getLibraryBytes } from "@/lib/library";
 import { fillPages, findPageForAnchor, splitLines, tableOfContents } from "@/lib/paginate";
@@ -13,19 +19,6 @@ import { Header } from "./Header";
 import { AiIcon, ChaptersIcon, CompressIcon, ExpandIcon, NextIcon, PrevIcon } from "./icons";
 import { Page } from "./Page";
 import { usePrefs } from "./PrefsProvider";
-import { Stage } from "./Stage";
-
-const LOOKAHEAD = 3;
-
-function openingBatch(pages: BookPage[]): string[] {
-  const batch: string[] = [];
-  for (const page of pages.slice(0, 16)) {
-    if (page.text.trim().length > 180) batch.push(page.text.slice(0, 1500));
-    if (batch.length >= 6) break;
-  }
-  if (!batch.length && pages[0]) batch.push(pages[0].text.slice(0, 1500));
-  return batch;
-}
 
 function pageBox(body: HTMLElement, fullPage: boolean): { w: number; h: number } {
   const cs = getComputedStyle(body);
@@ -48,12 +41,12 @@ export function Reader({ bookId }: { bookId: string }) {
   const [pages, setPages] = useState<BookPage[]>([]);
   const [index, setIndex] = useState(0);
   const [style, setStyle] = useState<StyleGuide | null>(null);
-  const [scenes, setScenes] = useState<Map<string, Scene>>(new Map());
-  const [bumps, setBumps] = useState<Record<number, number>>({});
-  const [salt, setSalt] = useState(1);
+  const [cinemas, setCinemas] = useState<Map<string, Scene>>(new Map());
+  const [salt, setSalt] = useState<number | null>(null);
   const [tocOpen, setTocOpen] = useState(false);
   const [fullPage, setFullPage] = useState(false);
   const [sceneOpen, setSceneOpen] = useState(false);
+  const [skippedScenes, setSkippedScenes] = useState<Set<string>>(new Set());
   const [llmAllowed, setLlmAllowed] = useState<boolean | null>(null);
   const [box, setBox] = useState({ w: 0, h: 0 });
   const [turn, setTurn] = useState(0);
@@ -65,17 +58,13 @@ export function Reader({ bookId }: { bookId: string }) {
   const pagesRef = useRef<BookPage[]>([]);
   const anchorRef = useRef<string | null>(null);
   const startTextRef = useRef<string | null>(null);
+  const fullPageRef = useRef(false);
   indexRef.current = index;
   pagesRef.current = pages;
+  fullPageRef.current = fullPage;
 
   useLayoutEffect(() => {
-    const saved = sessionStorage.getItem("quire-salt");
-    if (saved) setSalt(Number(saved) || 1);
-    else {
-      const saltNext = Math.floor(Math.random() * 1_000_000_000);
-      sessionStorage.setItem("quire-salt", String(saltNext));
-      setSalt(saltNext);
-    }
+    setSalt(artSalt());
     void llmAvailable().then(setLlmAllowed);
   }, []);
 
@@ -84,9 +73,9 @@ export function Reader({ bookId }: { bookId: string }) {
     holdPersist.current = true;
     setBook(null);
     setPages([]);
-    setScenes(new Map());
+    setCinemas(new Map());
+    setSkippedScenes(new Set());
     setStyle(null);
-    setBumps({});
     setTocOpen(false);
     setFullPage(false);
     setSceneOpen(false);
@@ -148,8 +137,9 @@ export function Reader({ bookId }: { bookId: string }) {
   useLayoutEffect(() => {
     const body = bodyRef.current;
     if (!body || !book) return;
+    fullPageRef.current = fullPage;
     const apply = () => {
-      const next = pageBox(body, fullPage);
+      const next = pageBox(body, fullPageRef.current);
       setBox((prev) => (prev.w === next.w && prev.h === next.h ? prev : next));
     };
     apply();
@@ -203,114 +193,57 @@ export function Reader({ bookId }: { bookId: string }) {
     if (!startTextRef.current) startTextRef.current = landed?.lines[0]?.text ?? startText;
   }, [book, bookId, box.w, box.h, scale]);
 
-  const pageSalt = useCallback((pageIndex: number) => (salt + (bumps[pageIndex] ?? 0) * 10007) >>> 0, [bumps, salt]);
-  const sceneKey = useCallback((pageIndex: number) => `${pageSalt(pageIndex)}:${pageIndex}`, [pageSalt]);
+  const lang = prefs.lang;
 
-  const scenesRef = useRef(scenes);
-  scenesRef.current = scenes;
-
-  const failLlm = useCallback(() => {
-    setLlmAllowed(false);
-    setSceneOpen(false);
-    setScenes(new Map());
-    setStyle(null);
-  }, []);
+  const cinemaKey = `${lang}:${pages[index]?.text ?? ""}`;
+  const currentCinema = cinemas.get(cinemaKey)?.cinema ?? "";
 
   useEffect(() => {
-    if (!pages.length || llmAllowed !== true) return;
-    const groups = new Map<number, number[]>();
-    for (let i = index; i <= Math.min(pages.length - 1, index + LOOKAHEAD); i++) {
-      const groupSalt = pageSalt(i);
-      if (scenesRef.current.get(`${groupSalt}:${i}`)?.art) continue;
-      groups.set(groupSalt, [...(groups.get(groupSalt) ?? []), i]);
-    }
-    if (!groups.size) return;
+    if (!prefsReady || !book || salt == null || !pages.length || llmAllowed !== true) return;
+    if (!sceneOpen || currentCinema || skippedScenes.has(cinemaKey)) return;
     let cancel = false;
-    const batch = style ? null : openingBatch(pages);
+    const page = pages[index];
+    if (!page) return;
+    const bounds = chapterBounds(pages, index);
     void (async () => {
-      const results = await Promise.all([...groups.entries()].map(async ([groupSalt, indexes]) => ({
-        groupSalt,
-        response: await direct({
-          salt: groupSalt,
-          style,
-          batch,
-          pages: indexes.map((pageIndex) => ({ index: pageIndex, text: pages[pageIndex].text })),
-        }),
-      })));
-      if (cancel) return;
-      if (results.some((item) => !item.response)) {
-        failLlm();
-        return;
-      }
-      const currentSalt = pageSalt(index);
-      const currentGroup = results.find((item) => item.groupSalt === currentSalt);
-      if (currentGroup && !currentGroup.response?.scenes.some((item) => item.pageIndex === index && item.art)) {
-        failLlm();
-        return;
-      }
-      setStyle((current) => current ?? results[0]?.response?.style ?? null);
-      setScenes((current) => {
-        const next = new Map(current);
-        for (const { groupSalt, response } of results) {
-          if (!response) continue;
-          for (const directed of response.scenes) {
-            const key = `${groupSalt}:${directed.pageIndex}`;
-            const prev = next.get(key);
-            next.set(key, { ...directed, cinema: prev?.cinema || directed.cinema });
-          }
-        }
-        if (next.size > 48) {
-          const extra = [...next.keys()].slice(0, next.size - 48);
-          for (const key of extra) next.delete(key);
-        }
-        return next;
-      });
-    })();
-    return () => {
-      cancel = true;
-    };
-  }, [pages, index, style, pageSalt, llmAllowed, failLlm]);
-
-  const currentArt = scenes.get(sceneKey(index))?.art ?? "";
-  const currentCinema = scenes.get(sceneKey(index))?.cinema ?? "";
-
-  useEffect(() => {
-    if (!pages.length || llmAllowed !== true || !style) return;
-    const key = sceneKey(index);
-    if (!currentArt || currentCinema) return;
-    let cancel = false;
-    void (async () => {
-      const response = await direct({
-        salt: pageSalt(index),
+      const response = await directCached({
+        salt,
+        kind: "scene",
         style,
-        batch: null,
-        cinema: true,
-        pages: [{ index, text: pages[index].text }],
+        lang,
+        author: book.author,
+        title: book.title,
+        chapter: chapterLabel(page, book.title),
+        chapterText: chapterDigest(pages, bounds.start, bounds.end, 800),
+        pageText: page.text.slice(0, 2200),
+        pageIndex: index,
       });
       if (cancel) return;
-      const directed = response?.scenes.find((item) => item.pageIndex === index);
-      if (!directed?.cinema) {
-        failLlm();
+      const directed = response?.scenes.find((item) => item.pageIndex === index) ?? response?.scenes[0];
+      if (!response || !directed?.cinema) {
+        setSkippedScenes((current) => {
+          const next = new Set(current);
+          next.add(cinemaKey);
+          return next;
+        });
         return;
       }
-      setScenes((map) => {
+      setStyle((current) => current ?? response.style);
+      setCinemas((map) => {
         const next = new Map(map);
-        const prev = next.get(key);
-        if (!prev) return map;
-        next.set(key, { ...prev, caption: directed.caption || prev.caption, cinema: directed.cinema });
+        next.set(cinemaKey, directed);
         return next;
       });
     })();
     return () => {
       cancel = true;
     };
-  }, [pages, index, style, pageSalt, sceneKey, llmAllowed, failLlm, currentArt, currentCinema]);
+  }, [prefsReady, book, pages, index, style, lang, salt, llmAllowed, currentCinema, cinemaKey, sceneOpen, skippedScenes]);
 
   const go = useCallback((next: number) => {
     anchorRef.current = pages[next]?.lines[0]?.id ?? null;
     startTextRef.current = pages[next]?.lines[0]?.text ?? null;
     setIndex(next);
-    setSceneOpen(false);
     setTurn((value) => value + 1);
   }, [pages]);
 
@@ -361,10 +294,17 @@ export function Reader({ bookId }: { bookId: string }) {
   }, []);
 
   const page = pages[index] ?? null;
-  const scene = page ? scenes.get(sceneKey(index)) ?? null : null;
+  const cinema = page ? cinemas.get(cinemaKey) ?? null : null;
+  const scene = page
+    ? {
+      pageIndex: index,
+      caption: cinema?.caption || copy.painting,
+      art: "",
+      cinema: cinema?.cinema ?? "",
+    }
+    : null;
   const toc = useMemo(() => tableOfContents(pages), [pages]);
   const canShowScene = llmAllowed === true;
-  const illustrated = llmAllowed === true && Boolean(scene?.art);
 
   if (!prefsReady) {
     return <div className="app is-reading is-booting" aria-busy="true" />;
@@ -388,7 +328,6 @@ export function Reader({ bookId }: { bookId: string }) {
 
   return (
     <div className={`app is-reading${fullPage ? " is-fullpage" : ""}`}>
-      {illustrated && scene?.art ? <Stage art={scene.art} /> : null}
       <Header book={book} />
       <div className="shell">
         <div className="reader-bar">
@@ -438,7 +377,7 @@ export function Reader({ bookId }: { bookId: string }) {
             index={index}
             pageCount={pages.length}
             turn={turn}
-            sceneOpen={sceneOpen}
+            sceneOpen={sceneOpen && !skippedScenes.has(cinemaKey)}
             canShowScene={canShowScene}
             scene={scene}
             copy={copy}

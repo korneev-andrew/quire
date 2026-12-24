@@ -664,21 +664,6 @@ html[data-theme="paper"] .header-picks select {
   background: var(--iron);
 }
 
-.stage {
-  position: fixed;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  z-index: 0;
-}
-
-.stage-art,
-.stage-art svg {
-  width: 100%;
-  height: 100%;
-  display: block;
-}
-
 .shell {
   position: relative;
   z-index: 1;
@@ -816,11 +801,15 @@ html[data-theme="dark"] .page-foot {
 }
 
 .page-body {
+  --page-pad-top: 0.4rem;
+  --page-pad-right: 1.8rem;
+  --page-pad-bottom: 0.2rem;
+  --page-pad-left: 1.8rem;
   position: relative;
   flex: 1;
   min-height: 0;
   overflow: hidden;
-  padding: 0.4rem 1.8rem 0.2rem;
+  padding: var(--page-pad-top) var(--page-pad-right) var(--page-pad-bottom) var(--page-pad-left);
   font-size: calc(1.08rem * var(--scale));
   line-height: 1.55;
 }
@@ -835,9 +824,11 @@ html[data-theme="dark"] .page-foot {
   display: flex;
   flex-direction: column;
   min-height: 0;
+  position: relative;
 }
 
-.cinema-frame {
+.cinema-frame,
+.cinema-image {
   width: 100%;
   flex: 1;
   min-height: 0;
@@ -846,16 +837,23 @@ html[data-theme="dark"] .page-foot {
   background: #120e0c;
 }
 
+.cinema-image {
+  object-fit: cover;
+}
+
 .cinema-pending {
-  margin: auto;
-  padding: 1.2rem;
-  color: #f6ecd8;
-  text-align: center;
+  position: absolute;
+  inset: 0;
 }
 
 .page-body .cinema {
   position: absolute;
-  inset: 0;
+  top: var(--page-pad-top);
+  right: var(--page-pad-right);
+  bottom: var(--page-pad-bottom);
+  left: var(--page-pad-left);
+  width: auto;
+  height: auto;
 }
 
 .page-body p { margin: 0 0 0.7rem; }
@@ -1148,8 +1146,12 @@ html[data-theme="dark"] .page-foot {
 }
 
 .app.is-fullpage .page-body {
-  padding-left: 3.6rem;
-  padding-right: 3.6rem;
+  --page-pad-left: 3.6rem;
+  --page-pad-right: 3.6rem;
+}
+
+.app.is-fullpage .page-body.measure {
+  padding: 0;
 }
 
 .app.is-fullpage .bottombar {
